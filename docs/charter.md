@@ -1,4 +1,4 @@
-# Project charter — Advanced RAG & Agentic RAG
+# Project charter - Advanced RAG & Agentic RAG
 
 > Outcome of the alignment interview (5 rounds). This document is the contract between
 > the human (owner, decision-maker) and the agent (Claude Code). Any change to a decision
@@ -6,7 +6,7 @@
 
 ## 1. Goal
 
-Learn **in depth** — to the point of mastery — how to engineer retrieval quality in RAG
+Learn **in depth** - to the point of mastery - how to engineer retrieval quality in RAG
 systems, through the four blocks of the study plan (private, kept out of the repo) and the fictional
 client case *Armor Gestion*:
 
@@ -24,15 +24,18 @@ block therefore starts from fundamentals (embeddings, BM25, IR metrics) before g
 | B1 | Watch | Pedagogical synthesis of 3 sources (Anthropic Contextual Retrieval, A-RAG, dev.to advanced patterns) |
 | B2 | Engineering | Retrieval benchmark on FinQA: 4 configs × 2 chunking strategies, Pass@5/@10, recall, latency, CIs |
 | B3 | System design | Architecture decision record: fixed vs agentic RAG, split retrieval/generation eval, layer economics |
-| B4 | Reading | Pedagogical synthesis of the Agentic RAG survey (Singh et al., v4 2026) — taxonomy as a mental map |
+| B4 | Reading | Pedagogical synthesis of the Agentic RAG survey (Singh et al., v4 2026) - taxonomy as a mental map |
 | L2 | Client case | Design dossier (ADRs, SLOs, costs, AMF/GDPR) **+ executable local POC** |
 
-**Every block ships four pedagogical formats:**
+**Every block ships four pedagogical formats, in English and French** (sources in
+`course/src/{en,fr}/<block>/`, generated output in `course/{en,fr}/<block>/`, same file names;
+`make course` builds both and checks parity; terminology in `GLOSSARY.md`):
 
-- `README.md` — detailed course: concepts, intuition, formulas, diagrams, pitfalls, *deviations from plan*.
-- `notebooks/` — executed, versioned with outputs; they call the package, no business logic inside.
-- `cheatsheet.md` — one-page revision sheet per notion + FR/EN glossary entries.
-- `exercises.md` — control questions and small exercises, with corrected answers.
+- `README.md` - detailed course: concepts, intuition, formulas, diagrams, pitfalls, *deviations from plan*.
+- `notebooks/` - executed, versioned with outputs; they call the package, no business logic inside.
+  Both language versions share their code; displayed text comes from `ragbench.labels`.
+- `cheatsheet.md` - one-page revision sheet per notion + FR/EN glossary entries.
+- `exercises.md` - control questions and small exercises, with corrected answers.
 
 ## 3. Technical decisions
 
@@ -46,7 +49,7 @@ block therefore starts from fundamentals (embeddings, BM25, IR metrics) before g
 | Dense model | `BAAI/bge-base-en-v1.5` |
 | Lexical | BM25 written from scratch (`ragbench.lexical`), tested against `rank-bm25` (BM25Okapi) |
 | Fusion | Reciprocal Rank Fusion, hand-written |
-| Reranker | `BAAI/bge-reranker-v2-m3` (fp16, GPU) — top-N=50 → top-k |
+| Reranker | `BAAI/bge-reranker-v2-m3` (fp16, GPU) - top-N=50 → top-k |
 | LLM | **Hybrid**: local (Ollama in Docker, ~7-8B quantized) to iterate; Claude API for reference runs, behind one abstract interface |
 | Claude budget | **≤ 20 USD** total; Haiku-class for contextualization, prompt caching on. Key provided later. |
 | Agentic layer | **LangGraph** directly, A-RAG style tools (`keyword_search`, `semantic_search`, `chunk_read`/`table_read`), bounded iterations + stop condition |
@@ -82,7 +85,7 @@ Based on the owner's article *Claude Code for data science*:
 ## 6. Out of scope (for now)
 
 - Paid embedding/rerank APIs (Voyage, Cohere).
-- Full production stack (OpenSearch, Qdrant cluster, dashboards) — designed in L2, POC stays local.
+- Full production stack (OpenSearch, Qdrant cluster, dashboards) - designed in L2, POC stays local.
 - Reproducing the Anthropic cookbook notebook end-to-end.
 
 ## Decision log
@@ -104,3 +107,4 @@ Based on the owner's article *Claude Code for data science*:
 | 2026-07-27 | Block 3: fixed retrieve-then-read is the default; agentic loop and cascade not adopted (ADR-0001) | No gain shown after Holm, 7.6× the cost and 2.7× the latency of fixed; generation, not retrieval, is the bottleneck |
 | 2026-07-27 | Block 3 agent and cascade breakdown reported as exploratory (`exploratory.csv`) | Defined after the evaluation numbers were seen: it explains them, never ranks systems |
 | 2026-07-29 | Block 4 extended with a check of the survey's lessons against Blocks 2–3 and process-level metrics of the Block 3 agent (`make b4`, exploratory) | A reading block that ignores the project's evidence teaches less; metrics defined after the traces were read, so descriptive only |
+| 2026-07-30 | Pedagogical material bilingual (EN/FR), Blocks 1-4 included | Owner's decision. Code, results, protocols, ADRs and this charter stay in English; twin notebooks share their code and differ only by `set_lang` |

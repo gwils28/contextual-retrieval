@@ -1,4 +1,6 @@
-# Contextual Retrieval — Advanced RAG & Agentic RAG, measured
+[Français](README.fr.md)
+
+# Contextual Retrieval - Advanced RAG & Agentic RAG, measured
 
 A hands-on, measured study of retrieval quality in RAG systems: dense vs hybrid (BM25 + RRF)
 vs cross-encoder reranking vs Contextual Retrieval, on financial filings (FinQA). It also
@@ -11,19 +13,24 @@ looks at when to escalate from a fixed pipeline to an agentic retriever.
 
 | Block | Topic | Status |
 |-------|-------|--------|
-| [B1 — Watch](blocks/01-watch/) | Contextual Retrieval, A-RAG, advanced retrieval patterns | done |
-| [B2 — Retrieval bench](blocks/02-retrieval-bench/) | Pass@k / recall / latency across 4 configs × 2 chunkings | done |
-| [B3 — System design](blocks/03-system-design/) | Fixed vs agentic RAG, split evaluation, layer economics | done |
-| [B4 — Reading](blocks/04-reading/) | Agentic RAG survey — taxonomy | done |
-| [L2 — Armor Gestion](deliverable-2-armor-gestion/) | Client case: table-aware agentic RAG with numeric grounding | planned |
+| [B1 - Watch](course/en/01-watch/) | Contextual Retrieval, A-RAG, advanced retrieval patterns | done |
+| [B2 - Retrieval bench](course/en/02-retrieval-bench/) | Pass@k / recall / latency across 4 configs × 2 chunkings | done |
+| [B3 - System design](course/en/03-system-design/) | Fixed vs agentic RAG, split evaluation, layer economics | done |
+| [B4 - Reading](course/en/04-reading/) | Agentic RAG survey - taxonomy | done |
+| [L2 - Armor Gestion](deliverable-2-armor-gestion/) | Client case: table-aware agentic RAG with numeric grounding | planned |
 
-Each block ships a course (`README.md`), executed notebooks, a cheat-sheet and corrected exercises.
+Each block ships a course (`README.md`), executed notebooks, a cheat-sheet and corrected
+exercises, in English (`course/en/`) and French (`course/fr/`). Terminology:
+[`GLOSSARY.md`](GLOSSARY.md). Results, protocols and decisions stay in English
+(`blocks/*/results/`, `configs/`, ADRs).
 
 ## Setup
 
 ```bash
 uv sync
 make test
+make course-check   # every course file exists in both languages
+make course         # executes the notebooks in both languages
 ```
 
 Scope, decisions and working method: [`docs/charter.md`](docs/charter.md).

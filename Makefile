@@ -1,4 +1,4 @@
-.PHONY: test lint notebooks
+.PHONY: test lint course course-check
 
 test:
 	uv run pytest -q
@@ -6,8 +6,14 @@ test:
 lint:
 	uv run ruff check src tests
 
-notebooks:
-	uv run jupyter nbconvert --to notebook --execute --inplace blocks/*/notebooks/*.ipynb
+# Bilingual course: sources in course/src/{en,fr}, generated output in course/{en,fr}.
+# course-check: every file exists in both languages and the twin notebooks share their code.
+# course: executes every notebook in both languages, then checks the generated folders.
+course-check:
+	uv run python -m ragbench.course check
+
+course: course-check
+	uv run python -m ragbench.course build
 
 .PHONY: b2-data b2-plain b2-contextualize b2-contextual b2-report b2-analysis b2
 b2-data:
@@ -75,3 +81,4 @@ b3: b3-eval b3-report
 .PHONY: b4
 b4:
 	uv run python -m ragbench.b4 process
+
