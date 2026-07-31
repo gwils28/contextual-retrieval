@@ -82,3 +82,42 @@ b3: b3-eval b3-report
 b4:
 	uv run python -m ragbench.b4 process
 
+# L2 (configs/l2_poc_protocol.yaml). Development: the Block 3 development questions.
+# Targets that call the Claude API read the key from .env (uv --env-file); the report never
+# calls a model: it replays the stored rows.
+.PHONY: l2-questions l2-dev-qwen l2-pilot l2-dev-sonnet l2-cost l2-dev l2-retrieve l2-live l2
+l2-questions:
+	uv run python -m ragbench.l2 questions
+
+l2-dev-qwen:
+	uv run python -m ragbench.l2 generate --generator qwen --role development
+
+# Pilot: 10 development questions at each effort; the full development runs resume after them.
+l2-pilot:
+	uv run --env-file .env python -m ragbench.l2 generate --generator sonnet --effort low --role development --limit 10
+	uv run --env-file .env python -m ragbench.l2 generate --generator sonnet --effort medium --role development --limit 10
+	uv run python -m ragbench.l2 cost
+
+# EFFORT=low|medium, fixed at both efforts first (protocol development.effort), then the agent.
+l2-dev-sonnet:
+	uv run --env-file .env python -m ragbench.l2 generate --generator sonnet --effort low --role development
+	uv run --env-file .env python -m ragbench.l2 generate --generator sonnet --effort medium --role development
+	uv run python -m ragbench.l2 cost
+
+l2-cost:
+	uv run python -m ragbench.l2 cost
+
+l2-dev:
+	uv run python -m ragbench.l2 summary --role development
+
+# Evaluation: run ONCE, after the regeneration prompt and the effort are frozen.
+l2-retrieve:
+	uv run python -m ragbench.l2 retrieve --role evaluation
+
+l2-live: l2-retrieve
+	uv run python -m ragbench.l2 generate --generator qwen --role evaluation
+	uv run --env-file .env python -m ragbench.l2 generate --generator sonnet --effort $(EFFORT) --role evaluation
+	uv run --env-file .env python -m ragbench.l2 generate --generator sonnet --effort $(EFFORT) --system agentic --role evaluation
+
+l2:
+	uv run python -m ragbench.l2 report --role evaluation

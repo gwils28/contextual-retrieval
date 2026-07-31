@@ -126,6 +126,11 @@ def role_dir(role: str) -> Path:
 
 
 def cmd_retrieve(args: argparse.Namespace) -> None:
+    retrieve_questions(load_questions()[args.role], role_dir(args.role) / "retrieval.json")
+
+
+def retrieve_questions(qids: list[str], out: Path) -> None:
+    """Fixed top-10 with reranker scores and latency for each question (GPU), saved as JSON."""
     import torch
     from sentence_transformers import CrossEncoder, SentenceTransformer
 
@@ -149,7 +154,6 @@ def cmd_retrieve(args: argparse.Namespace) -> None:
         candidates = hybrid_search(dense, bm25, query, b2.RERANK_TOP_N, 100, b2.RRF_K)
         return reranker.scored(query, candidates, TOP_K)
 
-    qids = load_questions()[args.role]
     for qid in qids[:3]:  # warm-up before timing
         search(corpus.query(corpus.question(qid)))
     rows = []
@@ -163,7 +167,6 @@ def cmd_retrieve(args: argparse.Namespace) -> None:
             "scores": [s for _, s in top],
             "latency_ms": ms,
         })
-    out = role_dir(args.role) / "retrieval.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(rows, indent=1) + "\n")
     print(f"wrote {out}")

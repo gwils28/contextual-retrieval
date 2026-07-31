@@ -93,6 +93,8 @@ class ChatResult:
     prompt_tokens: int
     completion_tokens: int
     seconds: float
+    # Backend-specific token breakdown (API: input, cache write, cache read, output tokens).
+    usage: dict = field(default_factory=dict)
 
 
 class ChatModel(Protocol):

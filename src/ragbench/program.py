@@ -150,3 +150,17 @@ def answers_match(pred: Value, gold: Value, rel_tol: float = 0.005) -> bool:
         return False
     tol = rel_tol * max(abs(gold_num), 1.0)
     return any(abs(pred * scale - gold_num) <= tol for scale in (1.0, 100.0, 0.01))
+
+
+def answers_match_relative(pred: Value, gold: Value, rel_tol: float = 0.005) -> bool:
+    """L2 rule: |pred - gold| <= rel_tol * |gold| (|pred| <= 1e-9 when gold is 0); 25 and 0.25
+    both accepted. Unlike ``answers_match``, no absolute floor: strict on answers below 1."""
+    if isinstance(gold, str) and gold.strip().lower() in ("yes", "no"):
+        return isinstance(pred, str) and pred.strip().lower() == gold.strip().lower()
+    gold_num = gold if isinstance(gold, float | int) else to_number(str(gold))
+    if gold_num is None or isinstance(pred, str) or pred is None:
+        return False
+    if gold_num == 0:
+        return abs(pred) <= 1e-9
+    tol = rel_tol * abs(gold_num)
+    return any(abs(pred * scale - gold_num) <= tol for scale in (1.0, 100.0, 0.01))
