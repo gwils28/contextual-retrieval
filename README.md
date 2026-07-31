@@ -17,7 +17,7 @@ looks at when to escalate from a fixed pipeline to an agentic retriever.
 | [B2 - Retrieval bench](course/en/02-retrieval-bench/) | Pass@k / recall / latency across 4 configs × 2 chunkings | done |
 | [B3 - System design](course/en/03-system-design/) | Fixed vs agentic RAG, split evaluation, layer economics | done |
 | [B4 - Reading](course/en/04-reading/) | Agentic RAG survey - taxonomy | done |
-| [L2 - Armor Gestion](deliverable-2-armor-gestion/) | Client case: table-aware agentic RAG with numeric grounding | planned |
+| [L2 - Armor Gestion](deliverable-2-armor-gestion/) | Client case: a sourced-numbers guardrail, local 7B vs API generator | in progress |
 
 Each block ships a course (`README.md`), executed notebooks, a cheat-sheet and corrected
 exercises, in English (`course/en/`) and French (`course/fr/`). Terminology:

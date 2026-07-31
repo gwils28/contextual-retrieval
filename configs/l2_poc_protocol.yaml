@@ -1,0 +1,196 @@
+# L2 - Armor Gestion POC protocol: a sourced-numbers guardrail on the fixed pipeline, with a
+# local 7B generator and an API generator; plus the Block 3 fixed vs agentic question re-asked
+# with the API generator.
+# v2 frozen 2026-07-31 after owner approval, BEFORE any development or evaluation run.
+# Any later change goes to "amendments" with its reason.
+
+id: l2-poc-v2
+status: frozen
+frozen_on: 2026-07-31
+supersedes: >
+  l2-poc-v1 (frozen 2026-07-30, Qwen only, FastAPI app). No development or evaluation run was
+  made under v1 and no question list was drawn, so no result informed this revision. Changes:
+  (1) a second generator, claude-sonnet-5-5, on the same questions; (2) study B, fixed vs
+  agentic with that generator; (3) the FastAPI app is dropped, latency is measured in process.
+  Reason: owner decision (budget for API calls became available, about 50 USD); v1 had been
+  dropped as too long, and the FastAPI layer was the part that cost time without producing a
+  result.
+
+question:
+  study_a: >
+    The client's hard requirement is "zero unsourced number": every number an answer uses must
+    cite where it comes from. Block 3 showed that a 7B generator cites wrongly on about half its
+    answers. What does it cost to enforce the requirement as a gate - in answers served, wrong
+    answers, latency and money - can cheap repairs (re-citing, one regeneration) recover the
+    answers the gate would refuse, and how much of that cost disappears with a stronger
+    generator?
+  study_b: >
+    Block 3 (ADR-0001) found no gain from the agentic loop with a 7B generator, and located the
+    bottleneck in generation. With a stronger generator, does the agentic loop beat the fixed
+    pipeline, and at what cost?
+
+owner_decisions:
+  # 2026-10-25
+  architecture: follow the project's evidence - naive contextual chunks + fixed pipeline by
+    default (Blocks 2 and 3); the agentic loop stays in the code behind a flag, disabled in the
+    served system. The divergence from the client spec ("table-aware + agentic") is justified in
+    an ADR.
+  stack: minimal local - in-memory indexes (BM25 + cached embeddings), reranker on GPU, Ollama
+    for the local generator; the production stack is designed in the dossier, not built
+  # 2026-12-01
+  generators: qwen2.5:7b-instruct (local, Ollama) and claude-sonnet-5-5 (Claude API)
+  api_budget_usd: 50, hard cap 45 for this protocol (see cost_control)
+  no_http_app: the pipeline is called in process; no FastAPI layer
+  pedagogy: bilingual FR/EN course material; code, configs and results in English
+
+generators:
+  qwen:
+    model: qwen2.5:7b-instruct
+    settings: as Block 3 (temperature 0, seed 0, num_ctx 8192)
+  sonnet:
+    model: claude-sonnet-5-5
+    effort: chosen on the development questions between "low" and "medium" (rule in
+      development.effort); thinking left adaptive (it cannot be disabled on this model);
+      no temperature (not accepted by the API)
+    structured_output: the Block 3 JSON answer schema, through output_config.format
+    tools (study B): the Block 3 agent tools, tool_choice auto
+  prompts: the Block 3 prompts are reused UNCHANGED for both generators (answer prompt v4,
+    agent prompt v1); only the regeneration prompt is new (designed on development questions,
+    with qwen, then reused for sonnet). Prompts are not re-tuned for Claude, so the comparison
+    isolates the generator.
+
+data:
+  source: FinQA test split, same files and sha256 as configs/b2_retrieval_protocol.yaml
+  corpus: the 380 pooled test pages, naive 200-token chunks with the versioned Qwen contexts
+  development: the 100 Block 3 development questions (configs/b3_questions.csv); their Block 3
+    `fixed` and `agentic` qwen outputs are reused (no new qwen run on them except for the
+    regeneration step)
+  evaluation: 100 NEW test questions, disjoint from the 200 questions of Block 3, drawn with
+    seed 0, stratified by gold type (same sampler). The draw is fully determined by the seed and
+    the Block 3 list; it is written to configs/l2_questions.csv by `make l2-questions`, the first
+    development step, before any generation. Run once per generator. Nothing is changed after
+    seeing their outputs.
+
+pipeline:  # the served system (study A)
+  retrieval: 'contextual_hybrid_rerank top-10 (Block 2 best), query "{company}: {question}"'
+  generation: prompt v4, JSON schema, programs executed by ragbench
+  guardrail:  # applied in this order to every answer
+    1_check: every number literal and table row label of the program appears in the chunk it
+      cites (Block 3 grounding check)
+    2_recite: deterministic, no LLM - an operand whose value is not in its cited chunk but is in
+      another chunk of the context is re-cited to the first such chunk (context order). Then
+      check again
+    3_regenerate: still failing -> one new call to the SAME generator, with the failing operands
+      listed as feedback ("5735 is not in chunk 2"). Then recite and check again
+    4_refuse: still failing -> status "unsourced_refusal", no number is served; the question is
+      flagged for an analyst
+  citations: every served operand is returned with its chunk, page, and its location on the page
+    - table row label and column header when the number is in a table cell of the page, else the
+    sentence index (`locate`); reported as coverage, never used to score correctness
+  agent: present behind a flag, disabled in study A
+
+study_a:
+  variants:  # per generator, all on the same questions; one generation pass, gates composed
+    - id: fixed        # no guardrail (the client's failed pilot, minus table damage)
+    - id: gate_refuse  # steps 1 + 4
+    - id: gate_recite  # steps 1 + 2 + 4
+    - id: gate_full    # steps 1 + 2 + 3 + 4 - the served system
+  runs: 2 generators x 4 variants = 8 rows; generator calls = 1 per question + 1 regeneration
+    per question still failing after re-citation
+
+study_b:
+  generator: sonnet
+  systems:
+    - id: fixed    # = study A sonnet `fixed`, same run, not re-generated
+    - id: agentic  # Block 3 agent unchanged: initial pool = the fixed top-10, at most 6 tool
+                   # calls and 8000 bge tokens of evidence; budget exhausted ->
+                   # insufficient_context (never a forced guess)
+  no_cascade: the Block 3 cascade is not re-run (its threshold was frozen on qwen scores)
+  reference: the Block 3 qwen results are quoted for context only; they are on other questions
+    and are never tested against study B
+
+development:  # on the development questions only
+  steps:
+    - make l2-questions (draws the evaluation list; no generation)
+    - design the re-citation step offline on the Block 3 qwen `fixed` outputs
+    - design the regeneration prompt with qwen; stopping rule as Block 3 (at most 4 versions,
+      keep the best on exec accuracy, ties -> the shorter prompt)
+    - sonnet pilot - 10 development questions, fixed, effort low and medium -> measured tokens and
+      USD per question, projected cost of the whole protocol (cost_control)
+    - sonnet on the 100 development questions - fixed (effort chosen below), then the agent on
+      the same questions
+  effort: low, unless medium gains >= 5 points of exec accuracy on the 100 development
+    questions AND the projected total stays under the cap; frozen before evaluation
+
+metrics:
+  sourcing:
+    - unsourced_served_rate   # answered questions with at least one operand not found in its
+                              # final cited chunk; SLO = 0 (hard gate)
+    - citation_location_rate  # served operands located to a table cell or a sentence
+  retrieval:  # on the chunks handed to the generator only (identical for both generators)
+    - pass_all_ctx
+  generation:
+    - answer_rate            # answered (not refused for any reason)
+    - exec_accuracy          # over all questions
+    - wrong_answer_rate      # served, valid program, wrong value - the costly error
+    - served_precision       # correct / answered
+    - refusal_rate by reason # insufficient_context (model) vs unsourced_refusal (guardrail)
+  agent (study B): tool_calls, stop reason (done / tool_budget / context_budget)
+  numeric_match: "|pred - gold| <= 0.005 * |gold| (relative; |pred| <= 1e-9 when gold is 0);
+    a percentage and its fraction both accepted; booleans as yes/no. Changed from Block 3, whose
+    absolute 0.005 floor is loose on answers below 1 (Block 3 course, section 3.1). The Block 3
+    rule is also reported, for continuity only"
+  cost:
+    - llm_calls, input, output (thinking included) and cached tokens per question, as reported
+      by each backend
+    - latency p50 / p95 end to end (retrieval + generation + guardrail), in process, batch size
+      1, warm models; API latency includes the network and is reported as such
+    - usd - qwen at the Block 3 price table (b3_system_protocol.yaml amendment A1); sonnet at the
+      Anthropic list price frozen here (2 USD / 10 USD per million input / output tokens, cache
+      reads 0.10 USD, accessed 2026-12-01), standard (non-batch) calls
+
+slo_targets:  # stated before any evaluation run; reported as met / not met per generator
+  unsourced_served_rate: 0
+  pass_all_ctx: ">= 0.90"
+  latency_p95_s: "<= 10"
+  research_time_reduction_40pct: out of scope for the POC - needs a shadow / A-B study with
+    analysts (dossier, month 1 week 4)
+
+statistics:
+  ci: percentile bootstrap over questions, 10000 resamples, 95 %, seed 0
+  paired_tests:  # exact McNemar, on exec_accuracy and on wrong_answer
+    family_a:  # Holm across these 14 tests
+      - per generator: fixed vs gate_full, fixed vs gate_recite, gate_recite vs gate_full (12)
+      - gate_full qwen vs gate_full sonnet (2)
+    family_b:  # Holm across these 2 tests
+      - fixed vs agentic, sonnet (2)
+  # 100 questions: a non-significant difference is "not shown", never "no difference".
+  small_strata: under 20 questions -> counts only
+
+cost_control:
+  cap_usd: 45 (development + evaluation, both studies)
+  rule: after the pilot, if the projected total exceeds the cap, study B is run on the first 50
+    evaluation questions of the stratified list (recorded as an amendment before the run)
+  cache: every API request and response is stored (jsonl, versioned); `make l2` replays the
+    stored responses and makes no API call; only `make l2-live` calls the API
+  determinism: API outputs are not bit-reproducible (no temperature, no seed); the stored
+    responses are the record
+
+expected_outputs:
+  - study A table: 2 generators x 4 variants (sourcing, retrieval, generation, cost) + SLO table
+  - study B table: fixed vs agentic, sonnet
+  - paired tests with Holm, per family
+  - per-question rows with guardrail steps, located citations, agent traces (jsonl)
+  - design dossier citing only these numbers and those of Blocks 2-3
+  - an addendum to ADR-0001 if study B changes its conclusion, otherwise a note that it holds
+
+reproduce: make l2   # replays stored responses; needs a running Ollama server only for live runs
+
+amendments:
+  - id: A1
+    date: 2026-07-31
+    change: completes the sonnet price table of metrics.cost.usd with the cache write price,
+      2.50 USD per million tokens (1.25 x the input price, 5-minute cache), used only by the
+      agent loop (prompt caching on tool loops, see src/ragbench/claude.py)
+    reason: the frozen table listed cache reads but not cache writes; filled before any API
+      call, from the same price list

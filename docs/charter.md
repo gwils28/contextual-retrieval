@@ -25,7 +25,7 @@ block therefore starts from fundamentals (embeddings, BM25, IR metrics) before g
 | B2 | Engineering | Retrieval benchmark on FinQA: 4 configs × 2 chunking strategies, Pass@5/@10, recall, latency, CIs |
 | B3 | System design | Architecture decision record: fixed vs agentic RAG, split retrieval/generation eval, layer economics |
 | B4 | Reading | Pedagogical synthesis of the Agentic RAG survey (Singh et al., v4 2026) - taxonomy as a mental map |
-| L2 | Client case | Design dossier (ADRs, SLOs, costs, AMF/GDPR) **+ executable local POC** |
+| L2 | Client case | Design dossier (ADRs, SLOs, costs, AMF/GDPR) **+ executable local POC** (guardrail measured with a local 7B and an API generator) |
 
 **Every block ships four pedagogical formats, in English and French** (sources in
 `course/src/{en,fr}/<block>/`, generated output in `course/{en,fr}/<block>/`, same file names;
@@ -108,3 +108,5 @@ Based on the owner's article *Claude Code for data science*:
 | 2026-07-27 | Block 3 agent and cascade breakdown reported as exploratory (`exploratory.csv`) | Defined after the evaluation numbers were seen: it explains them, never ranks systems |
 | 2026-07-29 | Block 4 extended with a check of the survey's lessons against Blocks 2–3 and process-level metrics of the Block 3 agent (`make b4`, exploratory) | A reading block that ignores the project's evidence teaches less; metrics defined after the traces were read, so descriptive only |
 | 2026-07-30 | Pedagogical material bilingual (EN/FR), Blocks 1-4 included | Owner's decision. Code, results, protocols, ADRs and this charter stay in English; twin notebooks share their code and differ only by `set_lang` |
+| 2026-07-31 | L2 POC revived in a lighter form (protocol l2-poc-v2): guardrail measured with qwen2.5:7b-instruct and claude-sonnet-5-5; Block 3 fixed vs agentic re-asked with claude-sonnet-5-5 (study B); no HTTP app | Owner's decision: an API budget (about 50 USD) became available; v1 was dropped as too long and never run. The Claude API planned since Block 2 is used here for the first time |
+| 2026-07-31 | API responses stored and replayed; `make l2` makes no API call, `make l2-live` does | API outputs are not bit-reproducible and cost money; published numbers must come from a `make` target |
