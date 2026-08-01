@@ -1,0 +1,17 @@
+family,metric,a,b,rate_a,rate_b,delta,a_only,b_only,p_value,p_holm,significant
+a,correct,qwen/fixed,qwen/gate_full,0.4,0.37,-0.030000000000000027,3,0,0.25,1.0,False
+a,correct,qwen/fixed,qwen/gate_recite,0.4,0.37,-0.030000000000000027,3,0,0.25,1.0,False
+a,correct,qwen/gate_recite,qwen/gate_full,0.37,0.37,0.0,0,0,1.0,1.0,False
+a,correct,sonnet-low/fixed,sonnet-low/gate_full,0.75,0.75,0.0,0,0,1.0,1.0,False
+a,correct,sonnet-low/fixed,sonnet-low/gate_recite,0.75,0.75,0.0,0,0,1.0,1.0,False
+a,correct,sonnet-low/gate_recite,sonnet-low/gate_full,0.75,0.75,0.0,0,0,1.0,1.0,False
+a,correct,qwen/gate_full,sonnet-low/gate_full,0.37,0.75,0.38,2,40,4.1109160520136356e-10,5.75528247281909e-09,True
+a,wrong_answer,qwen/fixed,qwen/gate_full,0.33,0.26,-0.07,8,1,0.0390625,0.5078125,False
+a,wrong_answer,qwen/fixed,qwen/gate_recite,0.33,0.26,-0.07,8,1,0.0390625,0.5078125,False
+a,wrong_answer,qwen/gate_recite,qwen/gate_full,0.26,0.26,0.0,0,0,1.0,1.0,False
+a,wrong_answer,sonnet-low/fixed,sonnet-low/gate_full,0.2,0.2,0.0,0,0,1.0,1.0,False
+a,wrong_answer,sonnet-low/fixed,sonnet-low/gate_recite,0.2,0.19,-0.010000000000000009,1,0,1.0,1.0,False
+a,wrong_answer,sonnet-low/gate_recite,sonnet-low/gate_full,0.19,0.2,0.010000000000000009,0,1,1.0,1.0,False
+a,wrong_answer,qwen/gate_full,sonnet-low/gate_full,0.26,0.2,-0.06,18,12,0.36159460805356514,1.0,False
+b,correct,sonnet-low/fixed,sonnet-low/agentic,0.75,0.74,-0.010000000000000009,1,0,1.0,1.0,False
+b,wrong_answer,sonnet-low/fixed,sonnet-low/agentic,0.2,0.22,0.01999999999999999,0,2,0.5,1.0,False
