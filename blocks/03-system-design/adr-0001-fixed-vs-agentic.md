@@ -114,3 +114,20 @@ Retrieval gains come from Block 2 (1,147 questions); the agent's from Block 3.
 - questions need evidence from several documents, or retrieval stops finding the gold facts
   (fixed retrieval misses only 6 of 100 here);
 - a confidence signal is shown, on development questions, to separate right from wrong answers.
+
+## Addendum (2026-08-03): revisited with a stronger generator (L2 study B)
+
+The first "revisit when" condition was tested in L2 (`configs/l2_poc_protocol.yaml`, study B):
+the same agent (prompt v1, same tools and budgets) with `claude-sonnet-5-5` at effort low, on 100
+new test questions (`deliverable-2-armor-gestion/results/evaluation/`, `make l2`).
+
+| system | exec accuracy [95 % CI] | wrong answers | LLM calls | tool calls | p95 latency | USD / 1,000 q |
+|---|---|---|---|---|---|---|
+| fixed | 0.75 [0.66, 0.83] | 0.20 | 1.0 | 0 | 3.5 s | 13.90 |
+| agentic | 0.74 [0.65, 0.82] | 0.22 | 2.1 | 0.09 | 5.6 s | 26.20 |
+
+Exact McNemar: 1 question solved only by fixed, 0 only by agentic (p_holm = 1.0). The stronger
+model does stop on its own, as anticipated, but because it judges the fixed top-10 sufficient
+(0.09 tool calls per question, no budget exhausted), not because it finds missing evidence. The
+decision holds: **fixed is the default, the agent stays behind a disabled flag.** The agent now
+costs 1.9× instead of 7.6×, but still shows no gain.
