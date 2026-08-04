@@ -119,3 +119,20 @@ comparés aux fichiers de résultats.
 | process-level evaluation | évaluation du processus | metrics on the trajectory, not only the answer | métriques sur la trajectoire, pas seulement sur la réponse |
 | trace | trace | recorded sequence of an agent's actions | séquence enregistrée des actions d'un agent |
 | hierarchical retrieval interfaces | interfaces de récupération hiérarchiques | tools at several granularities (A-RAG) | outils à plusieurs granularités (A-RAG) |
+
+## L2 - Sourced-numbers guardrail / L2 - Garde-fou sur les chiffres sourcés
+
+| English | Français | Definition | Définition |
+|---|---|---|---|
+| guardrail | garde-fou | check run on every answer before it is served | contrôle appliqué à chaque réponse avant qu'elle soit servie |
+| provenance | provenance | where a number comes from (chunk, cell, sentence) | d'où vient un nombre (fragment, cellule, phrase) |
+| hard gate | barrière stricte | a failing answer is never served | une réponse qui échoue n'est jamais servie |
+| re-citation | re-citation | moving a citation to the chunk that contains the number, no LLM call | déplacer une citation vers le fragment qui contient le nombre, sans appel au LLM |
+| regeneration | régénération | one new generator call with feedback on the failing numbers | un nouvel appel au générateur, avec un retour sur les nombres en échec |
+| unsourced refusal | refus pour absence de source | the gate's refusal, distinct from the model's `insufficient_context` | refus du garde-fou, distinct du `insufficient_context` du modèle |
+| served precision | précision des réponses servies | correct answers among the answers served | réponses justes parmi les réponses servies |
+| citation location | localisation de la citation | the table cell (row, column) or sentence of a served number | la cellule de tableau (ligne, colonne) ou la phrase d'un nombre servi |
+| effort (API) | effort (API) | setting of how much the API model thinks before answering | réglage de la réflexion du modèle API avant de répondre |
+| fallback model | modèle de repli | another model the API may use after a refusal | autre modèle que l'API peut utiliser après un refus |
+| spend cap | plafond de dépense | API budget after which the runner stops | budget API au-delà duquel le runner s'arrête |
+| replay | rejeu | scoring stored responses without calling the model again | évaluer des réponses stockées sans rappeler le modèle |

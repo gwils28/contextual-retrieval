@@ -18,7 +18,7 @@ fixe à une recherche agentique.
 | [B2 - Banc d'essai](course/fr/02-retrieval-bench/) | Pass@k / rappel / latence sur 4 configurations × 2 découpages | terminé |
 | [B3 - Conception de système](course/fr/03-system-design/) | RAG fixe contre agentique, évaluation par étape, économie des couches | terminé |
 | [B4 - Lecture](course/fr/04-reading/) | Revue sur le RAG agentique : taxonomie | terminé |
-| [L2 - Armor Gestion](deliverable-2-armor-gestion/) | Cas client : garde-fou sur les chiffres sourcés, générateur local 7B contre API | en cours |
+| [L2 - Armor Gestion](course/fr/05-armor-gestion/) | Cas client : garde-fou sur les chiffres sourcés, générateur local 7B contre API ([dossier de conception](deliverable-2-armor-gestion/), en anglais) | terminé |
 
 Chaque bloc fournit un cours (`README.md`), des notebooks exécutés, une fiche de révision et des
 exercices corrigés, en anglais (`course/en/`) et en français (`course/fr/`). Terminologie :

@@ -241,4 +241,27 @@ LABELS: dict[str, dict[str, Any]] = {
               "déjà",
     },
     "b4.in_initial": {"en": "  (in the initial top-10)", "fr": "  (dans le top 10 initial)"},
+    # L2 - guardrail and generators
+    "l2.first_answer": {"en": "first answer   : {program}", "fr": "première réponse : {program}"},
+    "l2.problems": {"en": "unsourced      : {problems}", "fr": "non sourcé      : {problems}"},
+    "l2.recited": {"en": "after re-citing: {program} (citations changed: {n})",
+                   "fr": "après re-citation : {program} (citations changées : {n})"},
+    "l2.grounded": {"en": "grounded before / after: {before} / {after}",
+                    "fr": "ancré avant / après : {before} / {after}"},
+    "l2.served_axis": {"en": "answers served", "fr": "réponses servies"},
+    "l2.accuracy_axis": {"en": "exec. accuracy (over all questions)",
+                         "fr": "exactitude d'exécution (sur toutes les questions)"},
+    "l2.wrong_axis": {"en": "wrong answers served", "fr": "réponses fausses servies"},
+    "l2.gate_title": {
+        "en": "The gate costs the 7B answers; the generator, not the gate, moves accuracy",
+        "fr": "Le garde-fou coûte des réponses au 7B ; c'est le générateur, pas le garde-fou, qui "
+              "fait l'exactitude",
+    },
+    "l2.example_question": {"en": "question: {question}", "fr": "question : {question}"},
+    "l2.example_gold": {"en": "gold answer: {gold}", "fr": "réponse de référence : {gold}"},
+    "l2.variant_outcome": {"en": "{variant:12s} -> {outcome}", "fr": "{variant:12s} -> {outcome}"},
+    "l2.refused": {"en": "refused ({status})", "fr": "refusée ({status})"},
+    "l2.served": {"en": "served: {program}", "fr": "servie : {program}"},
+    "l2.spend": {"en": "API spend of the whole POC: {usd:.2f} USD",
+                 "fr": "dépense API de tout le POC : {usd:.2f} USD"},
 }
