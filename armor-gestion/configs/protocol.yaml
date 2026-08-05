@@ -1,0 +1,142 @@
+# Armor Gestion - application project protocol.
+# Frozen before any result is seen; changes after freezing are amendments (A1, A2...).
+id: armor-v1
+status: frozen           # owner approval 2026-12-01
+frozen_on: 2026-08-05
+goal: >
+  Build and evaluate the analyst assistant specified for Armor Gestion (fictional) on real,
+  complete annual reports: table-aware ingestion of PDF filings, hybrid retrieval with a
+  reranker, an optional agentic layer (keyword_search, semantic_search, table_read), and a hard
+  numeric-grounding gate that cites the source table cell or sentence of every number.
+relation_to_l2: >
+  deliverable-2-armor-gestion/ is the design dossier and a POC on FinQA pages. This project
+  implements the design on full 10-K filings, where the client's hard problem (tables broken in
+  long PDFs, the right page among thousands) actually appears. Blocks 2-3 found naive chunks
+  better than table-aware chunks and no gain from the agent on FinQA pages; both questions are
+  re-asked here, on full documents, and the evaluation decides.
+
+corpus:
+  source: SEC EDGAR, annual reports (10-K) of the companies and fiscal years behind FinQA
+  access: "https://www.sec.gov/cgi-bin/browse-edgar + Archives, User-Agent from SEC_USER_AGENT (.env), <= 5 requests/s"
+  selection: >
+    Rank (ticker, fiscal year) pairs by the number of FinQA questions (train + dev + test) whose
+    page comes from that report; take the top 20 whose 10-K is on EDGAR as HTML.
+  format: >
+    Each 10-K main document is rendered to PDF with headless Chromium, then parsed as a PDF (the
+    client receives PDFs). Raw HTML and PDF stored under data/raw/edgar/ (read-only, sha256 in
+    data/MANIFEST.json, not in git).
+  financeqa: excluded (gated dataset, short contexts; owner decision 2026-12-01)
+
+alignment:
+  purpose: map each FinQA question's gold facts (gold_inds) to elements of the parsed filing
+  text_fact: "paragraph whose normalized text contains the fact (token-set similarity >= 0.90)"
+  table_fact: "parsed table row containing every numeric cell of the FinQA gold row (same order)"
+  kept_question: every gold fact of the question is located (fully aligned)
+  go_no_go: >
+    Pilot on 3 filings before the other 17: at least 60 % of their FinQA questions fully
+    aligned. Below that, stop and report to the owner (fallback: FinQA pages, no PDF parsing).
+
+questions:
+  development: FinQA train + dev questions on the 20 filings, fully aligned
+  evaluation: >
+    FinQA test questions on the 20 filings, fully aligned, excluding the 100 Block 3
+    development questions and the 100 L2 development questions (prompts were tuned on them).
+    Capped at 150 by stratified sampling (table / table+text / text), seed 0.
+  drawn_by: make armor-questions (first development step)
+
+ingestion:
+  parser: Docling (layout + TableFormer), pages, sections, paragraphs, tables with cell coordinates
+  element_ids: "paragraph p:<filing>:<page>:<n>; table cell t:<filing>:<table>:<row>:<col>"
+  chunkings:
+    naive: 200-token chunks over the page text, tables flattened (Block 2 winner, baseline)
+    table_aware: >
+      text chunks of 200 tokens that never cross a table; each table split into row groups
+      (<= 200 tokens) with the header rows repeated; every chunk keeps a pointer to its parent
+      table
+  contextual_prefix: >
+    qwen2.5:7b-instruct (local, owner decision: no API cost), one call per chunk, document
+    context = section path + the chunk's page (<= 3,000 tokens; full 10-Ks exceed the model
+    window). Prompt from Block 2. Stored in data/contexts/armor/ (tracked).
+  indexes: "Postgres + pgvector (BAAI/bge-base-en-v1.5), OpenSearch BM25"
+  quality_metric: >
+    table_cell_recall: share of numeric cells of the FinQA tables of aligned pages found in the
+    same row of a parsed table (measures table extraction, not retrieval)
+
+retrieval:
+  scope: pooled corpus (all filings); a variant with a company + year filter reported too
+  configs: [dense, bm25, hybrid_rrf, hybrid_rrf_rerank]
+  rrf_k: 60
+  rerank: "top-150 hybrid candidates -> BAAI/bge-reranker-v2-m3 -> top-20"
+  metrics: "pass_all@k (all gold elements' chunks in top-k), recall@k, k in {5, 10, 20}; latency p50/p95"
+  primary: pass_all@20, hybrid_rrf_rerank, naive vs table_aware, pooled scope
+  rule: retrieval is scored from gold elements only, never from generated answers
+
+agent:
+  framework: LangGraph
+  tools:
+    keyword_search: OpenSearch BM25, top-10
+    semantic_search: pgvector, top-10
+    table_read: full parent table with cell coordinates
+  budget: "6 tool calls, then stop: answer from what is read or refuse (insufficient_context)"
+  start: top-20 of hybrid_rrf_rerank (the agent only adds what the fixed pipeline missed)
+
+generation:
+  model: claude-sonnet-5-5, effort low (L2 frozen choice), structured output
+  answer: FinQA program steps; each operand cites an element id (table cell or paragraph)
+  guardrail: >
+    ragbench.guardrail logic at element level: check (number written in the cited cell or
+    paragraph) -> deterministic re-cite to another element of the context -> refuse
+    (unsourced_refusal, analyst queue). No regeneration (ADR-0002).
+  refusal: insufficient_context when the model judges the context incomplete
+  prompts: development questions only, at most 3 versions, best exec accuracy, ties -> shorter
+
+systems:
+  fixed: hybrid_rrf_rerank top-20 -> generator -> guardrail
+  agentic: same start + agent tools -> generator -> guardrail
+  chunking_for_generation: the winner of the retrieval primary metric on development questions
+
+metrics_generation:
+  exec_accuracy: "relative rule |pred - gold| <= 0.005 * |gold| (L2), % and fraction both accepted"
+  unsourced_served_rate: SLO 0 (hard gate)
+  cell_citation_rate: share of served table operands cited to a cell (row, column)
+  other: [answer_rate, wrong_answer_rate, served_precision, refusals_by_reason]
+  latency: p50/p95 measured end to end through the FastAPI service
+  cost: USD per 1,000 questions (token usage x list price)
+
+statistics:
+  ci: bootstrap 95 %, 10,000 resamples, seed 0
+  paired_tests: exact McNemar, Holm per family
+  families:
+    retrieval: naive vs table_aware on pass_all@{5,10,20} (3 tests)
+    generation: fixed vs agentic on exec_accuracy and unsourced_served_rate (2 tests)
+
+serving_and_mlops:
+  stack: docker compose (postgres+pgvector, opensearch, reranker service, api, ollama offline only)
+  api: "POST /ask, GET /health, GET /metrics (Prometheus text)"
+  ci: >
+    GitHub Actions: ruff + pytest + retrieval gate on a frozen fixture (30 development questions,
+    cached embeddings, in-memory BM25 and vectors, no reranker): fail if pass_all@10 drops more
+    than 2 points under the frozen baseline
+  observability: >
+    per request: reranker top-1 score, no_chunk_above_threshold flag, guardrail outcome,
+    violations (must be 0), latency per stage, tokens and cost; query-embedding drift report
+  monitoring: >
+    reindex job per new filing (idempotent, sha256 registry); embedding version stored with the
+    index, a new version builds a new index then swaps an alias; failure -> golden set CLI
+
+slo:
+  unsourced_numbers_served: 0
+  pass_all_at_10: ">= 0.80 on evaluation questions (pooled corpus); value set before results"
+  latency_p95_seconds: 10
+  research_time: -40 %, not measurable here (shadow study designed in the dossier)
+
+cost_control:
+  api_cap_usd: 35          # about 40 USD left of the owner's 50 USD budget
+  estimate_usd: "~20 (development ~8, evaluation ~12: 150 questions x fixed + agentic)"
+  replay: every API response stored (gzip jsonl); make armor-report makes no API call
+
+evaluation_run: single, after the development choices are frozen; never re-run
+deliverables:
+  - armor-gestion/ code, compose stack, CI, results/ (development, evaluation)
+  - ADRs for chunking and agent decisions on full documents
+  - armor-gestion/README.md + README.fr.md, bilingual course (course/src/{en,fr} inside the project)
