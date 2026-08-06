@@ -140,3 +140,24 @@ deliverables:
   - armor-gestion/ code, compose stack, CI, results/ (development, evaluation)
   - ADRs for chunking and agent decisions on full documents
   - armor-gestion/README.md + README.fr.md, bilingual course (course/src/{en,fr} inside the project)
+
+amendments:
+  A1:
+    date: 2026-08-06
+    seen_before: pilot alignment only (3 filings); no retrieval or generation result exists
+    change: >
+      alignment.table_fact: FinQA cells written twice ('-12.0 ( 12.0 )', '120% ( 120 % )') count
+      as one number, and a numeric row match also needs at least half of the gold label's tokens
+    why: >
+      a spot check of the pilot found a gold row matched to an unrelated table (label score 0)
+      because the duplicated number appeared twice there; after the change, 15 of 15 randomly
+      drawn table matches are correct
+  A2:
+    date: 2026-08-06
+    seen_before: alignment counts only; no retrieval or generation result exists
+    change: >
+      questions: the 145 eligible evaluation questions are all kept (cap 150 not reached).
+      Retrieval development uses all 825 development questions (no API cost). Generator and
+      agent development use a stratified sample of 100 of them (seed 0, flag generation_dev);
+      the CI fixture is the first 30 of that sample (flag ci).
+    why: 825 development questions with the API generator would cost about 20 USD of the 35 cap

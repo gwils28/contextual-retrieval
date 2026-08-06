@@ -4,8 +4,9 @@ Learning project on advanced & agentic RAG. Decisions and scope: `docs/charter.m
 
 ## Commands
 
-- `uv sync` - install (Python 3.12, pinned in `uv.lock`)
+- `uv sync --all-packages` - install (Python 3.12, pinned in `uv.lock`; uv workspace: `ragbench` + `armor`)
 - `make test` - pytest; `make lint` - ruff
+- Armor Gestion project: `armor-gestion/` (package `armor`, protocol `armor-gestion/configs/protocol.yaml`); `make armor-*` targets. EDGAR access needs `SEC_USER_AGENT` in `.env`
 - `make course-check` - EN/FR parity of the course sources; `make course` - executes both languages
 - Every published number must come from a `make` target, never from an ad-hoc cell.
 

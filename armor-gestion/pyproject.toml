@@ -1,0 +1,22 @@
+[project]
+name = "armor"
+version = "0.1.0"
+description = "Armor Gestion (fictional): table-aware, grounded RAG over full annual reports"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+authors = [{ name = "wilson goma", email = "10559068+gwils28@users.noreply.github.com" }]
+dependencies = [
+    "ragbench",
+    "httpx>=0.28",
+    "docling>=2.155.0",
+]
+
+[tool.uv.sources]
+ragbench = { workspace = true }
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/armor"]

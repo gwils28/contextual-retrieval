@@ -4,7 +4,7 @@ test:
 	uv run pytest -q
 
 lint:
-	uv run ruff check src tests
+	uv run ruff check src tests armor-gestion
 
 # Bilingual course: sources in course/src/{en,fr}, generated output in course/{en,fr}.
 # course-check: every file exists in both languages and the twin notebooks share their code.
@@ -121,3 +121,23 @@ l2-live: l2-retrieve
 
 l2:
 	uv run python -m ragbench.l2 report --role evaluation
+
+# Armor Gestion (armor-gestion/, protocol armor-gestion/configs/protocol.yaml).
+# EDGAR access needs SEC_USER_AGENT in .env. Downloads and parses are idempotent.
+.PHONY: armor-select armor-corpus armor-parse armor-align armor-questions
+armor-select:
+	uv run --env-file .env python -m armor.corpus select
+
+armor-corpus:
+	uv run --env-file .env python -m armor.corpus fetch
+	uv run python -m armor.corpus render
+	uv run python -m armor.corpus manifest
+
+armor-parse: armor-corpus
+	uv run python -m armor.parse
+
+armor-align: armor-parse
+	uv run python -m armor.align
+
+armor-questions: armor-align
+	uv run python -m armor.questions
