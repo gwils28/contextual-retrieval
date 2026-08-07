@@ -8,8 +8,17 @@ authors = [{ name = "wilson goma", email = "10559068+gwils28@users.noreply.githu
 dependencies = [
     "ragbench",
     "httpx>=0.28",
-    "docling>=2.155.0",
+    "psycopg[binary]>=3.3.9",
+    "pgvector>=0.5.1",
+    "opensearch-py>=3.2.0",
+    "fastapi>=0.165.0",
+    "uvicorn[standard]>=0.55.0",
+    "prometheus-client>=0.26.0",
 ]
+
+[project.optional-dependencies]
+# PDF parsing, only needed to ingest filings (not by the API image nor by CI).
+ingest = ["docling>=2.155.0"]
 
 [tool.uv.sources]
 ragbench = { workspace = true }

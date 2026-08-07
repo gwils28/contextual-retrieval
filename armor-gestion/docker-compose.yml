@@ -1,0 +1,92 @@
+# Armor Gestion local stack (protocol serving_and_mlops.stack).
+#   docker compose -f armor-gestion/docker-compose.yml up -d postgres opensearch
+#   docker compose -f armor-gestion/docker-compose.yml --profile ingest up -d ollama
+#   docker compose -f armor-gestion/docker-compose.yml --profile serve up -d --build
+# Ports are shifted (5544, 9244) so that other local projects keep theirs. Local only: no
+# password worth protecting, the OpenSearch security plugin is off. Production settings are
+# described in the design dossier.
+name: armor
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: armor
+      POSTGRES_PASSWORD: armor
+      POSTGRES_DB: armor
+    ports: ["127.0.0.1:5544:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U armor"]
+      interval: 5s
+      retries: 20
+
+  opensearch:
+    image: opensearchproject/opensearch:2.19.2
+    environment:
+      discovery.type: single-node
+      DISABLE_SECURITY_PLUGIN: "true"
+      DISABLE_INSTALL_DEMO_CONFIG: "true"
+      OPENSEARCH_JAVA_OPTS: -Xms1g -Xmx1g
+    ports: ["127.0.0.1:9244:9200"]
+    volumes: [osdata:/usr/share/opensearch/data]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:9200/_cluster/health || exit 1"]
+      interval: 10s
+      retries: 30
+
+  # Offline only: writes the contextual prefixes at ingestion (never on the request path).
+  # Reuses the model volume of the Block 2-3 container (ragbench-ollama); 4 parallel slots.
+  ollama:
+    image: ollama/ollama:0.6.8
+    environment:
+      OLLAMA_NUM_PARALLEL: "4"
+      OLLAMA_KEEP_ALIVE: "10m"
+    ports: ["127.0.0.1:11435:11434"]
+    volumes: [ollama-models:/root/.ollama]
+    deploy:
+      resources:
+        reservations:
+          devices: [{driver: nvidia, count: all, capabilities: [gpu]}]
+    profiles: [ingest]
+
+  # Serving (profile "serve"): reranker endpoint on the GPU, API calling it. The API reads the
+  # chunk files and parsed elements from the mounted data folder; the key comes from .env.
+  reranker:
+    build: {context: .., dockerfile: armor-gestion/Dockerfile}
+    command: ["uvicorn", "armor.reranker_service:app", "--host", "0.0.0.0", "--port", "8091"]
+    volumes: [hf-cache:/models]
+    ports: ["127.0.0.1:8091:8091"]
+    deploy:
+      resources:
+        reservations:
+          devices: [{driver: nvidia, count: all, capabilities: [gpu]}]
+    profiles: [serve]
+
+  api:
+    build: {context: .., dockerfile: armor-gestion/Dockerfile}
+    env_file: [../.env]
+    environment:
+      ARMOR_PG_DSN: postgresql://armor:armor@postgres:5432/armor
+      ARMOR_OS_URL: http://opensearch:9200
+      ARMOR_RERANKER_URL: http://reranker:8091
+      ARMOR_REQUEST_LOG: /app/armor-gestion/logs/requests.jsonl
+    volumes:
+      - ../data:/app/data:ro
+      - ./logs:/app/armor-gestion/logs
+      - hf-cache:/models
+    ports: ["127.0.0.1:8090:8090"]
+    depends_on: [postgres, opensearch, reranker]
+    deploy:
+      resources:
+        reservations:
+          devices: [{driver: nvidia, count: all, capabilities: [gpu]}]
+    profiles: [serve]
+
+volumes:
+  hf-cache:
+  pgdata:
+  osdata:
+  ollama-models:
+    external: true
+    name: ragbench-ollama

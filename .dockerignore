@@ -1,0 +1,12 @@
+.git
+.venv
+.env
+data
+models
+course
+blocks
+deliverable-*
+**/__pycache__
+**/results
+armor-gestion/logs
+.scratch

@@ -23,3 +23,6 @@ mini-plan.md
 
 # Local scaffolding (notebook builders), not published
 .scratch/
+
+# Armor request logs (local runs)
+armor-gestion/logs/

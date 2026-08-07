@@ -141,3 +141,39 @@ armor-align: armor-parse
 
 armor-questions: armor-align
 	uv run python -m armor.questions
+
+.PHONY: armor-stack armor-chunk armor-contexts armor-index armor-retrieve-dev armor-gate armor-gen-dev armor-api
+COMPOSE = docker compose -f armor-gestion/docker-compose.yml
+
+armor-stack:
+	$(COMPOSE) up -d postgres opensearch
+
+armor-chunk:
+	uv run python -m armor.chunk
+
+# One qwen call per chunk (~0.8 s each, about 12 h for both chunkings); resumable.
+armor-contexts: armor-chunk
+	$(COMPOSE) --profile ingest up -d ollama
+	uv run python -m armor.contextual
+	$(COMPOSE) --profile ingest stop ollama
+
+armor-index: armor-stack
+	uv run python -m armor.index build
+
+# Retrieval development: all 825 development questions, both chunkings, both scopes.
+armor-retrieve-dev:
+	uv run python -m armor.retrieve run --role development
+	uv run python -m armor.retrieve summary --role development
+
+# CI retrieval gate on the frozen fixture (what GitHub Actions runs).
+armor-gate:
+	uv run python -m armor.ci_gate check
+
+# Generator and agent development: 100-question sample, Claude API (cap 35 USD).
+armor-gen-dev:
+	uv run --env-file .env python -m armor.generate run --role development --system fixed --strategy $(STRATEGY)
+	uv run --env-file .env python -m armor.generate run --role development --system agentic --strategy $(STRATEGY)
+	uv run python -m armor.generate summary --role development
+
+armor-api:
+	uv run --env-file .env uvicorn armor.service:app --port 8090

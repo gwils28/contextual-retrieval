@@ -67,8 +67,9 @@ def is_subsequence(small: list[str], big: list[str]) -> bool:
 
 
 def _same(a: str, b: str) -> bool:
-    return a == b or (a.replace(".", "", 1).isdigit() and b.replace(".", "", 1).isdigit()
-                      and float(a) == float(b))
+    return a == b or (
+        a.replace(".", "", 1).isdigit() and b.replace(".", "", 1).isdigit() and float(a) == float(b)
+    )
 
 
 def locate_text(fact: str, paragraphs: list[dict]) -> tuple[list[str], float]:

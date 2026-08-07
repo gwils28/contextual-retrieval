@@ -1,8 +1,8 @@
 """Corpus: select the 20 filings (protocol ``corpus.selection``), download them, render PDFs.
 
-    uv run --env-file .env python -m armor.corpus select
-    uv run --env-file .env python -m armor.corpus fetch [--only ETR/2008 ...]
-    uv run python -m armor.corpus render [--only ...]
+uv run --env-file .env python -m armor.corpus select
+uv run --env-file .env python -m armor.corpus fetch [--only ETR/2008 ...]
+uv run python -m armor.corpus render [--only ...]
 """
 
 from __future__ import annotations

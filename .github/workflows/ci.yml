@@ -1,0 +1,26 @@
+# Lint, tests, and the Armor Gestion retrieval gate (protocol armor-v1, serving_and_mlops.ci).
+# The gate runs on a frozen fixture (30 development questions, cached embeddings, in-memory
+# BM25 and vectors): no GPU, no database, no model download, no API key.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - name: Install (tests and gate run on CPU)
+        run: uv sync --all-packages --frozen
+      - name: Lint
+        run: uv run ruff check src tests armor-gestion
+      - name: Tests
+        run: uv run pytest -q
+      - name: Armor retrieval gate
+        run: uv run python -m armor.ci_gate check

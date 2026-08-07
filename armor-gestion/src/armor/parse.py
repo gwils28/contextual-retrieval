@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import time
 from pathlib import Path
 
@@ -21,6 +22,8 @@ from armor import corpus
 ELEMENTS = corpus.ROOT / "data" / "processed" / "armor" / "elements"
 TEXT_LABELS = {"text", "paragraph", "list_item", "footnote", "caption"}
 HEADER_LABELS = {"section_header", "title"}
+# EDGAR pages repeat a "Table of Contents" link and page numbers; they are not section titles.
+NOT_A_SECTION = re.compile(r"^(table of contents|index|page \d+|\d+)$", re.I)
 
 
 def converter():
@@ -55,7 +58,8 @@ def elements(doc, filing_tag: str, page_offset: int = 0) -> list[dict]:
         label = str(getattr(item, "label", "")).split(".")[-1].lower()
         page = (item.prov[0].page_no if item.prov else 0) + page_offset
         if label in HEADER_LABELS:
-            section = item.text.strip()
+            if not NOT_A_SECTION.match(item.text.strip()):
+                section = item.text.strip()
             continue
         if label == "table":
             rows = table_rows(item)
