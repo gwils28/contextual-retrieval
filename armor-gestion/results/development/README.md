@@ -34,3 +34,22 @@ The header brings most of the gain. The context adds a smaller one, clear for BM
 
 Fixture built with `python -m armor.ci_gate build --strategy naive`; baseline pass_all@10 0.600 on
 30 questions (hybrid without reranker, reduced corpus with hard negatives).
+
+## Generation (2026-12-23)
+
+`make armor-gen-dev STRATEGY=naive`: 100 questions, Sonnet effort low, prompt version 4 (Block 3,
+unchanged), 5.74 USD in total. `make armor-rescore-dev STRATEGY=naive` recomputes
+`generation/summary.csv` from the stored answers.
+
+| system | exec accuracy | wrong answers served | insufficient context | unsourced refusals | unsourced served | USD / 1,000 |
+|---|---|---|---|---|---|---|
+| fixed | 0.41 | 0.38 | 17 | 4 | 0 | 17.4 |
+| agentic | 0.42 | 0.40 | 14 | 4 | 0 | 40.0 |
+
+Two harness fixes were made during these runs. Neither changes the prompt or a stored raw answer:
+
+- Naive chunks carry no `parent_table`, so `table_read` returned one chunk and table steps could
+  not run. Tables now come from the chunk's units. Fixed before the agentic run, except for its
+  5 pilot questions, which made no tool call.
+- A number copied as `1,120` was split at the comma and refused by the guardrail. Thousands
+  separators are now dropped before the guardrail; all stored answers were rescored.

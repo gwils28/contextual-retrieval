@@ -23,6 +23,7 @@ import argparse
 import dataclasses
 import gzip
 import json
+import re
 import time
 from functools import cache
 from pathlib import Path
@@ -64,12 +65,19 @@ def paragraphs_of(tag: str) -> dict[str, str]:
     return {e["id"]: e["text"] for e in parse.load_elements(tag) if e["kind"] == "paragraph"}
 
 
+def chunk_tables(c: chunk.Chunk) -> list[str]:
+    """Tables with a row in the chunk. Read from its units: naive chunks have no parent_table."""
+    return list(dict.fromkeys(u.rsplit(":", 1)[0] for u in c.units if u.startswith("t:")))
+
+
 def chunk_table(c: chunk.Chunk) -> tuple[tuple[str, ...], ...]:
-    """Rows of the chunk's parent table (FinQA table steps run on them); () for text."""
-    if not c.parent_table:
-        return ()
-    tag = c.filing.replace("/", "_")
-    return tuple(tuple(r) for r in tables_of(tag)[c.parent_table])
+    """Rows a FinQA table step can run on: the chunk's own rows first, then the other rows of
+    its tables; () for text."""
+    tables = tables_of(c.filing.replace("/", "_"))
+    own = [u.rsplit(":", 1) for u in c.units if u.startswith("t:")]
+    rows = [(t, int(r)) for t, r in own]
+    rows += [(t, r) for t in chunk_tables(c) for r in range(len(tables[t]))]
+    return tuple(tuple(tables[t][r]) for t, r in dict.fromkeys(rows))
 
 
 def resolve(value: str, c: chunk.Chunk) -> str | None:
@@ -91,6 +99,24 @@ def resolve(value: str, c: chunk.Chunk) -> str | None:
         elif number is not None and number in G.numbers_in(paragraphs_of(tag)[unit]):
             return unit
     return None
+
+
+_THOUSANDS = re.compile(r"\d{1,3}(,\d{3})+(\.\d+)?%?")
+
+
+def normalize(raw: str) -> str:
+    """Drop thousands separators from the step arguments ("1,120" -> "1120"): a comma separates
+    the arguments of a FinQA program, so such a number would be split in two."""
+    try:
+        data = json.loads(raw)
+        steps = data["steps"]
+        for step in steps:
+            for key in ("arg1", "arg2"):
+                if _THOUSANDS.fullmatch(step[key].strip()):
+                    step[key] = step[key].replace(",", "").strip()
+    except (json.JSONDecodeError, KeyError, TypeError, AttributeError):
+        return raw
+    return json.dumps(data)
 
 
 def citations(raw: str, context: list[int], chunks: list[chunk.Chunk]) -> list[dict]:
@@ -131,22 +157,25 @@ def score(raw: str, refusal: str | None, context, chunks, gold: str) -> dict:
 
 
 def answer_row(llm, question: str, gold: str, context: list[int], chunks) -> dict:
-    texts = [reader_text(chunks[i]) for i in context]
-    messages = G.answer_messages(question, texts)
+    messages = G.answer_messages(question, [reader_text(chunks[i]) for i in context])
     result = llm.chat(messages, schema=G.ANSWER_SCHEMA)
     raw = result.message.get("content", "")
-    gate = GR.run_gate(None, messages, raw, texts)
+    row = {"context": context, "raw": raw, **evaluate(raw, gold, context, chunks)}
+    return {**row, "generator_seconds": result.seconds}
+
+
+def evaluate(raw: str, gold: str, context: list[int], chunks) -> dict:
+    """Guardrail, scores and citations of one raw model answer (no model call)."""
+    raw = normalize(raw)
+    gate = GR.run_gate(None, [], raw, [reader_text(chunks[i]) for i in context])
     served, refusal = gate.served(VARIANT)
     return {
-        "context": context,
-        "raw": raw,
         "gate": dataclasses.asdict(gate),
         "served": served,
         "refusal": refusal,
         "first": score(raw, None, context, chunks, gold),
         **score(served, refusal, context, chunks, gold),
         "citations": citations(served, context, chunks) if not refusal else [],
-        "generator_seconds": result.seconds,
     }
 
 
@@ -164,12 +193,12 @@ def spent_usd() -> float:
 def toolbox(retriever: retrieve.Retriever, chunks: list[chunk.Chunk]) -> A.ToolBox:
     by_table: dict[str, list[int]] = {}
     for pos, c in enumerate(chunks):
-        if c.parent_table:
-            by_table.setdefault(f"{c.filing}|{c.parent_table}", []).append(pos)
+        for table in chunk_tables(c):
+            by_table.setdefault(table, []).append(pos)
 
     def table_chunks(i: int) -> list[int]:
-        c = chunks[i]
-        return by_table[f"{c.filing}|{c.parent_table}"] if c.parent_table else [i]
+        found = {p for table in chunk_tables(chunks[i]) for p in by_table[table]}
+        return sorted(found) or [i]
 
     return A.ToolBox(
         texts=[reader_text(c) for c in chunks],
@@ -248,6 +277,18 @@ def cmd_run(args: argparse.Namespace) -> None:
             )
 
 
+def cmd_rescore(args: argparse.Namespace) -> None:
+    """Rerun the guardrail, the scores and the citations on the stored answers (no API call)."""
+    chunks = chunk.load_chunks(args.strategy)
+    for path in sorted(run_dir(args.role, args.strategy).glob("*.jsonl")):
+        rows = [json.loads(x) for x in path.open()]
+        before = sum(r["correct"] for r in rows)
+        for r in rows:
+            r.update(evaluate(r["raw"], r["gold"], r["context"], chunks))
+        path.write_text("".join(json.dumps(r) + "\n" for r in rows))
+        print(f"{path.stem}: {before} -> {sum(r['correct'] for r in rows)} correct / {len(rows)}")
+
+
 def summarize(rows: list[dict]) -> dict[str, float]:
     def mean(key):
         return float(np.mean([bool(r[key]) for r in rows]))
@@ -293,6 +334,10 @@ def main() -> None:
     r.add_argument("--strategy", required=True, choices=chunk.STRATEGIES)
     r.add_argument("--limit", type=int)
     r.set_defaults(func=cmd_run)
+    c = sub.add_parser("rescore")
+    c.add_argument("--role", required=True, choices=["development", "evaluation"])
+    c.add_argument("--strategy", required=True, choices=chunk.STRATEGIES)
+    c.set_defaults(func=cmd_rescore)
     s = sub.add_parser("summary")
     s.add_argument("--role", required=True, choices=["development", "evaluation"])
     s.set_defaults(func=cmd_summary)

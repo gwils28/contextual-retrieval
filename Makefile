@@ -183,5 +183,11 @@ armor-gen-dev:
 	uv run --env-file .env python -m armor.generate run --role development --system agentic --strategy $(STRATEGY)
 	uv run python -m armor.generate summary --role development
 
+# Guardrail, scores and summary from the stored development answers (no API call).
+.PHONY: armor-rescore-dev
+armor-rescore-dev:
+	uv run python -m armor.generate rescore --role development --strategy $(STRATEGY)
+	uv run python -m armor.generate summary --role development
+
 armor-api:
 	uv run --env-file .env uvicorn armor.service:app --port 8090

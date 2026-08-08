@@ -1,0 +1,3 @@
+strategy,system,n,exec_accuracy,answer_rate,wrong_answer_rate,unsourced_served_rate,unsourced_refusals,insufficient_context,first_answer_unsourced,cell_citation_rate,operands_resolved,pass_all_ctx,usd_per_1000,generation_p95_s
+naive,agentic,100.000,0.420,0.820,0.400,0.000,4.000,14.000,0.060,0.994,0.991,0.800,40.011,7.768
+naive,fixed,100.000,0.410,0.790,0.380,0.000,4.000,17.000,0.070,0.993,0.990,0.790,17.375,2.765

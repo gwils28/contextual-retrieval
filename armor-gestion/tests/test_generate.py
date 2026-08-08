@@ -28,6 +28,20 @@ def test_resolve_cell_row_and_paragraph(monkeypatch):
     assert generate.chunk_table(text) == ()
 
 
+def test_tables_of_naive_chunks(monkeypatch):
+    """Naive chunks carry no parent_table: their tables come from their units."""
+    patch(monkeypatch)
+    head = chunk.Chunk("a", "X/2008", 1, "", "mixed", "", ["p:X_2008:1:0", "t:X_2008:0:0"])
+    row = chunk.Chunk("b", "X/2008", 1, "", "table", "", ["t:X_2008:0:1"])
+    text = chunk.Chunk("c", "X/2008", 1, "", "text", "", ["p:X_2008:1:0"])
+    assert generate.chunk_table(row) == (
+        ("Revenue", "$ 4,273", "6,392"),
+        ("In millions", "2008", "2007"),
+    )
+    box = generate.toolbox(None, [head, row, text])
+    assert [box.table_chunks(i) for i in range(3)] == [[0, 1], [0, 1], [2]]
+
+
 def test_citations_and_score(monkeypatch):
     patch(monkeypatch)
     chunks = [
@@ -73,3 +87,13 @@ def test_agent_tools():
     assert results == [1, 2] and added == [1]
     assert A.run_tool(box, "table_read", {"chunk_id": "c9"}, [])[0].startswith("unknown chunk")
     assert A.run_tool(box, "nope", {}, [])[0] == "unknown tool 'nope'"
+
+
+def test_thousands_separator_is_not_refused(monkeypatch):
+    patch(monkeypatch)
+    row = chunk.Chunk("a", "X/2008", 1, "", "table", "Revenue | 4,273 | 6,392", ["t:X_2008:0:1"])
+    step = {"op": "subtract", "arg1": "4,273", "arg1_chunk": 1, "arg2": "6,392", "arg2_chunk": 1}
+    raw = json.dumps({"status": "answer", "steps": [step]})
+    out = generate.evaluate(raw, "-2119", [0], [row])
+    assert out["correct"] and out["refusal"] is None
+    assert generate.normalize("not json") == "not json"
