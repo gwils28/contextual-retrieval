@@ -70,3 +70,11 @@ def test_document_header():
         "Company: The Goldman Sachs Group, Inc.\nReport: Form 10-K, fiscal year 2012"
     )
     assert "Section: Results\nPage 4:\npage text" in doc
+
+
+def test_indexed_text_header():
+    c = chunk.Chunk("id", "GS/2012", 4, "Results", "text", "x", [])
+    head = "The Goldman Sachs Group, Inc., Form 10-K, fiscal year 2012"
+    assert chunk.indexed_text(c) == f"{head}, Results\nx"
+    c.section = ""
+    assert chunk.indexed_text(c) == f"{head}\nx"

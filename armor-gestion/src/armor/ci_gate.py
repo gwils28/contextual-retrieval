@@ -22,7 +22,7 @@ import sys
 
 import numpy as np
 
-from armor import align, chunk, contextual, index, questions, retrieve
+from armor import align, chunk, index, questions, retrieve
 from armor.corpus import PROJECT
 from ragbench.fusion import rrf_fuse
 from ragbench.retrieval import BM25Retriever
@@ -50,7 +50,6 @@ def cmd_build(args: argparse.Namespace) -> None:
     from sentence_transformers import SentenceTransformer
 
     chunks = chunk.load_chunks(args.strategy)
-    contexts = contextual.load_contexts(args.strategy)
     gold_rows = {r["qid"]: r for r in map(json.loads, align.GOLD.read_text().splitlines())}
     qs = questions.load("development", "ci")
     ranked = {
@@ -68,7 +67,7 @@ def cmd_build(args: argparse.Namespace) -> None:
     keep |= set(rng.sample(range(len(chunks)), RANDOM_CHUNKS))
     positions = sorted(keep)
     local = {p: i for i, p in enumerate(positions)}
-    texts = [contextual.indexed_text(chunks[p], contexts) for p in positions]
+    texts = [chunk.indexed_text(chunks[p]) for p in positions]
     model = SentenceTransformer(index.EMBED_MODEL, device="cpu")
     emb = model.encode(texts, batch_size=64, normalize_embeddings=True).astype(np.float16)
     queries = [

@@ -18,13 +18,13 @@ import re
 
 import numpy as np
 
-from armor import chunk, contextual, corpus
+from armor import chunk, corpus
 
 PG_DSN = os.environ.get("ARMOR_PG_DSN", "postgresql://armor:armor@127.0.0.1:5544/armor")
 OS_URL = os.environ.get("ARMOR_OS_URL", "http://127.0.0.1:9244")
 EMBED_MODEL = "BAAI/bge-base-en-v1.5"
 EMBED_DIM = 768
-INDEX_VERSION = "bge-base-en-v1.5__ctx-qwen2.5-7b"
+INDEX_VERSION = "bge-base-en-v1.5__header-v1"  # metadata header, amendment A3
 EMBEDDINGS = corpus.ROOT / "data" / "indexes" / "armor"
 QUERY_PREFIX = "Represent this sentence for searching relevant passages: "
 
@@ -147,11 +147,7 @@ def build(strategies) -> None:
     conn, client = pg_connect(), os_client()
     for strategy in strategies:
         chunks = chunk.load_chunks(strategy)
-        contexts = contextual.load_contexts(strategy)
-        missing = sum(c.id not in contexts for c in chunks)
-        if missing:
-            raise RuntimeError(f"{strategy}: {missing} chunks have no context yet")
-        texts = [contextual.indexed_text(c, contexts) for c in chunks]
+        texts = [chunk.indexed_text(c) for c in chunks]
         emb = embed(model, texts, f"{strategy}__{slug(INDEX_VERSION)}")
         build_postgres(conn, strategy, chunks, texts, emb)
         build_opensearch(client, strategy, chunks, texts)

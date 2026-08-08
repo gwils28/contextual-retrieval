@@ -211,6 +211,13 @@ def hf_tokenizer() -> Tokenizer:
     return tokenize
 
 
+def indexed_text(c: Chunk) -> str:
+    """Text indexed, embedded and reranked: a metadata header, then the chunk (amendment A3)."""
+    ticker, year = c.filing.split("/")
+    head = f"{COMPANIES.get(ticker, ticker)}, Form 10-K, fiscal year {year}"
+    return f"{head}{f', {c.section}' if c.section else ''}\n{c.text}"
+
+
 CHUNKERS = {"naive": chunk_naive, "table_aware": chunk_table_aware}
 
 

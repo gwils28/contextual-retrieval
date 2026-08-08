@@ -1,4 +1,7 @@
-"""Contextual prefixes for every chunk (protocol ``ingestion.contextual_prefix``).
+"""LLM-written contextual prefixes (protocol ``ingestion.contextual_prefix``).
+
+Out of the main study since amendment A3: the indexes use ``chunk.indexed_text``. The contexts
+already written only feed the exploratory comparison of ``armor.contexts_study``.
 
     uv run python -m armor.contextual [--strategy naive table_aware] [--limit N]
 
@@ -23,7 +26,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from armor import chunk, corpus, parse
-from ragbench.contextual import PROMPT, contextualized_text, ollama_generate
+from ragbench.contextual import PROMPT, ollama_generate
 
 MODEL = "qwen2.5:7b-instruct"
 CONTEXTS = corpus.ROOT / "data" / "contexts" / "armor"
@@ -101,10 +104,6 @@ def run(strategy: str, generate, limit: int | None = None) -> None:
 
         with ThreadPoolExecutor(WORKERS) as pool:
             list(pool.map(work, groups))
-
-
-def indexed_text(c: chunk.Chunk, contexts: dict[str, str]) -> str:
-    return contextualized_text(contexts[c.id], c.text) if c.id in contexts else c.text
 
 
 def main() -> None:

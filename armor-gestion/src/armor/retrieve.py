@@ -74,11 +74,19 @@ class Retriever:
 
     def dense(self, query: str, k: int, filing: str | None) -> list[int]:
         vec = self.embedder.encode(index.QUERY_PREFIX + query, normalize_embeddings=True)
-        where, params = ("WHERE filing = %s", [filing]) if filing else ("", [])
-        rows = self.conn.execute(
-            f"SELECT pos FROM {self.view} {where} ORDER BY embedding <#> %s LIMIT %s",
-            [*params, np.asarray(vec, dtype=np.float32), k],
-        ).fetchall()
+        vec = np.asarray(vec, dtype=np.float32)
+        if filing:
+            # Exact search inside one report: HNSW filters after its scan and would return
+            # far fewer than k chunks.
+            sql = (
+                f"WITH f AS MATERIALIZED (SELECT pos, embedding FROM {self.view} WHERE filing = %s)"
+                " SELECT pos FROM f ORDER BY embedding <#> %s LIMIT %s"
+            )
+            params = [filing, vec, k]
+        else:
+            sql = f"SELECT pos FROM {self.view} ORDER BY embedding <#> %s LIMIT %s"
+            params = [vec, k]
+        rows = self.conn.execute(sql, params).fetchall()
         return [r[0] for r in rows]
 
     def bm25(self, query: str, k: int, filing: str | None) -> list[int]:
@@ -178,6 +186,28 @@ def cmd_run(args: argparse.Namespace) -> None:
             print(f"{strategy}/{scope}: {len(qs)} questions -> {path.relative_to(PROJECT)}")
 
 
+def cmd_timing(args: argparse.Namespace) -> None:
+    """Time the pipeline on a few development questions; no score is computed (amendment A3)."""
+    gold = {r["qid"]: r for r in (json.loads(x) for x in align.GOLD.read_text().splitlines())}
+    all_qs = questions.load("development")
+    qs = questions.stratified(all_qs, args.n, questions.SEED)
+    models = load_models()
+    projected = 0.0
+    for strategy in chunk.STRATEGIES:
+        retriever = Retriever(strategy, *models)
+        retriever.rank("warm-up")
+        for scope in SCOPES:
+            t0 = time.perf_counter()
+            for q in qs:
+                g = gold[q["qid"]]
+                filing = g["filing"] if scope == "filing" else None
+                retriever.rank(query_text(g["question"], g["filing"]), filing)
+            per_q = (time.perf_counter() - t0) / len(qs)
+            projected += per_q * len(all_qs) / 3600
+            print(f"{strategy}/{scope}: {per_q:.2f} s/question")
+    print(f"projected for {len(all_qs)} questions, all runs: {projected:.2f} h (budget 2 h)")
+
+
 def summarize(rows: list[dict]) -> dict[str, dict[str, float]]:
     out = {}
     for config in CONFIGS:
@@ -225,6 +255,9 @@ def main() -> None:
     r.add_argument("--strategy", nargs="*", default=list(chunk.STRATEGIES))
     r.add_argument("--scope", nargs="*", default=list(SCOPES))
     r.set_defaults(func=cmd_run)
+    t = sub.add_parser("timing")
+    t.add_argument("--n", type=int, default=20)
+    t.set_defaults(func=cmd_timing)
     s = sub.add_parser("summary")
     s.add_argument("--role", required=True, choices=["development", "evaluation"])
     s.set_defaults(func=cmd_summary)

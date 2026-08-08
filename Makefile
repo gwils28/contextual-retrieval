@@ -142,7 +142,7 @@ armor-align: armor-parse
 armor-questions: armor-align
 	uv run python -m armor.questions
 
-.PHONY: armor-stack armor-chunk armor-contexts armor-index armor-retrieve-dev armor-gate armor-gen-dev armor-api
+.PHONY: armor-stack armor-chunk armor-contexts armor-index armor-timing armor-contexts-study armor-retrieve-dev armor-gate armor-gen-dev armor-api
 COMPOSE = docker compose -f armor-gestion/docker-compose.yml
 
 armor-stack:
@@ -151,7 +151,7 @@ armor-stack:
 armor-chunk:
 	uv run python -m armor.chunk
 
-# One qwen call per chunk (~0.8 s each, about 12 h for both chunkings); resumable.
+# Not needed since amendment A3 (about 14 h for both chunkings); resumable.
 armor-contexts: armor-chunk
 	$(COMPOSE) --profile ingest up -d ollama
 	uv run python -m armor.contextual
@@ -159,6 +159,14 @@ armor-contexts: armor-chunk
 
 armor-index: armor-stack
 	uv run python -m armor.index build
+
+# Reranker time budget: 20 development questions, no score computed (amendment A3).
+armor-timing:
+	uv run python -m armor.retrieve timing
+
+# Exploratory (amendment A3): plain text, header, header + LLM context on 7 filings.
+armor-contexts-study:
+	uv run python -m armor.contexts_study
 
 # Retrieval development: all 825 development questions, both chunkings, both scopes.
 armor-retrieve-dev:

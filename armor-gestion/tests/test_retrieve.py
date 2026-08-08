@@ -31,8 +31,8 @@ def test_summarize_configs_and_latency():
 
 def test_query_and_index_names():
     assert retrieve.query_text("what?", "UNP/2012") == "Union Pacific Corporation: what?"
-    assert index.physical_name("naive", "bge-base-en-v1.5__ctx-qwen2.5-7b") == (
-        "chunks_naive__bge_base_en_v1_5_ctx_qwen2_5_7b"
+    assert index.physical_name("naive", "bge-base-en-v1.5__header-v1") == (
+        "chunks_naive__bge_base_en_v1_5_header_v1"
     )
     assert index.stable_name("table_aware") == "chunks_table_aware"
 

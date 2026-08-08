@@ -161,3 +161,39 @@ amendments:
       agent development use a stratified sample of 100 of them (seed 0, flag generation_dev);
       the CI fixture is the first 30 of that sample (flag ci).
     why: 825 development questions with the API generator would cost about 20 USD of the 35 cap
+  A3:
+    status: approved       # owner approval 2026-12-23, before any retrieval result
+    date: 2026-12-23       # actual date
+    seen_before: >
+      alignment counts, chunk counts, partial LLM contexts (9,736 of 21,767 naive chunks, 0 of
+      32,372 table-aware chunks) and their speed; no retrieval or generation result exists
+    change:
+      contextual_prefix: >
+        the LLM-written prefixes are dropped from the main study. Both chunkings are indexed with
+        the same deterministic header (company, form, fiscal year, section when known) followed by
+        the chunk text. The partial LLM contexts are never used in the main indexes or the CI
+        fixture. The primary metric, the statistical families and the systems do not change.
+      exploratory_contexts: >
+        outside the statistical families, no decision depends on it: on the 7 filings whose naive
+        chunks all have an LLM context (AMT/2007, AWK/2018, C/2008, C/2009, CME/2010, ETR/2004,
+        ETR/2008; 8,276 chunks, 299 development questions), compare plain text, header, and
+        header + LLM context with dense, bm25 and hybrid_rrf (no reranker), corpus restricted to
+        these filings. The 7 filings are those the interrupted run had finished, not a random sample.
+      rerank_budget: >
+        time the reranker on 20 development questions first, without computing any score. If the
+        projected time for all development runs exceeds 2 hours, retrieval development uses a
+        stratified sample of 300 questions (seed 0) that includes the 100 generation_dev ones, for
+        every config. Evaluation always uses its 145 questions.
+      cell_citation: >
+        clarification of generation.answer: the generator cites a chunk; code then resolves each
+        operand to the table cell or paragraph of that chunk that contains it (no LLM involved)
+      deferred: >
+        reindex job, query-embedding drift report, bilingual Armor course. They are reported as not
+        done. The API, compose stack, CI gate, ADRs and bilingual README stay in scope.
+    why: >
+      compute budget choice, not an impossibility: the remaining contexts need about 11.5 hours on
+      the local GPU (0.94 s per chunk). A header is needed because only 12 % of the naive chunks
+      contain their company's name, while the pooled corpus mixes 10 companies and 20 reports.
+    limits: >
+      the study does not measure LLM contextual retrieval on the full corpus, and its conclusions
+      on chunking hold for chunks with a metadata header only
