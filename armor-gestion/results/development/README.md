@@ -53,3 +53,9 @@ Two harness fixes were made during these runs. Neither changes the prompt or a s
   5 pilot questions, which made no tool call.
 - A number copied as `1,120` was split at the comma and refused by the guardrail. Thousands
   separators are now dropped before the guardrail; all stored answers were rescored.
+
+## API latency (2026-12-23)
+
+`make armor-api`, then `make armor-latency`: 100 development questions sent one at a time to the
+fixed pipeline. End-to-end p50 2.5 s, p95 3.5 s (`api_latency.json`). Measured on one machine
+without concurrent requests, after the evaluation; no choice depends on it.

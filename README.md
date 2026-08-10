@@ -18,6 +18,7 @@ looks at when to escalate from a fixed pipeline to an agentic retriever.
 | [B3 - System design](course/en/03-system-design/) | Fixed vs agentic RAG, split evaluation, layer economics | done |
 | [B4 - Reading](course/en/04-reading/) | Agentic RAG survey - taxonomy | done |
 | [L2 - Armor Gestion](course/en/05-armor-gestion/) | Client case: a sourced-numbers guardrail, local 7B vs API generator ([design dossier](deliverable-2-armor-gestion/)) | done |
+| [Armor Gestion on full filings](armor-gestion/) | The L2 design built and evaluated on 20 complete 10-K filings, with an API and a CI gate | done |
 
 Each block ships a course (`README.md`), executed notebooks, a cheat-sheet and corrected
 exercises, in English (`course/en/`) and French (`course/fr/`). Terminology:

@@ -1,0 +1,7 @@
+system,gold_type,n,pass_all@20,exec_accuracy
+fixed,table,88,0.875,0.7273
+fixed,table+text,18,0.5,0.3333
+fixed,text,39,0.8462,0.641
+agentic,table,88,0.875,0.7159
+agentic,table+text,18,0.5,0.3333
+agentic,text,39,0.8462,0.5897

@@ -189,5 +189,25 @@ armor-rescore-dev:
 	uv run python -m armor.generate rescore --role development --strategy $(STRATEGY)
 	uv run python -m armor.generate summary --role development
 
+# Single evaluation run (paid API calls, about 8 USD). Refuses to start when a run is stored.
+.PHONY: armor-eval-live armor-report armor-latency
+armor-eval-live:
+	test ! -e armor-gestion/results/evaluation
+	uv run python -m armor.retrieve run --role evaluation
+	uv run python -m armor.retrieve summary --role evaluation
+	uv run --env-file .env python -m armor.generate run --role evaluation --system fixed --strategy naive
+	uv run --env-file .env python -m armor.generate run --role evaluation --system agentic --strategy naive
+
+# Tables and tests from the stored runs, development and evaluation (no API call).
+armor-report:
+	for role in development evaluation; do \
+		uv run python -m armor.retrieve summary --role $$role && \
+		uv run python -m armor.generate summary --role $$role && \
+		uv run python -m armor.report stats --role $$role || exit 1; done
+
+# End-to-end latency on 100 development questions; needs a running `make armor-api` (paid).
+armor-latency:
+	uv run python -m armor.report latency
+
 armor-api:
 	uv run --env-file .env uvicorn armor.service:app --port 8090

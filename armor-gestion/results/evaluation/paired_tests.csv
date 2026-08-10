@@ -1,0 +1,6 @@
+family,metric,a,b,n,mean_a,mean_b,diff_b_minus_a,low,high,a_only,b_only,p_value,p_holm
+retrieval,pass_all@5,naive,table_aware,145,0.6483,0.531,-0.1172,-0.1793,-0.0552,20,3,0.00048828125,0.00146484375
+retrieval,pass_all@10,naive,table_aware,145,0.7586,0.6276,-0.131,-0.2069,-0.0621,24,5,0.0005461126565933228,0.00146484375
+retrieval,pass_all@20,naive,table_aware,145,0.8207,0.731,-0.0897,-0.1586,-0.0276,19,6,0.01463329792022705,0.01463329792022705
+generation,correct,fixed,agentic,145,0.6552,0.6345,-0.0207,-0.0552,0.0069,4,1,0.375,0.75
+generation,unsourced_served,fixed,agentic,145,0.0,0.0,0.0,0.0,0.0,0,0,1.0,1.0

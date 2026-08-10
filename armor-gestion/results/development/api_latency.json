@@ -1,0 +1,14 @@
+{
+  "service": {
+    "status": "ok",
+    "strategy": "naive",
+    "agentic": false,
+    "index": "chunks_naive__bge_base_en_v1_5_header_v1"
+  },
+  "n": 100,
+  "p50_s": 2.477,
+  "p95_s": 3.498,
+  "max_s": 6.262,
+  "cost_usd": 1.7454,
+  "operands_without_element": 2
+}
